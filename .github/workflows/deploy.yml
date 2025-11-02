@@ -1,0 +1,29 @@
+name: Deploy to EC2
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: SSH Agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_KEY }}
+
+      - name: Deploy over SSH
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << 'EOF'
+          set -e
+          cd /var/www/app
+          git fetch --all
+          git reset --hard origin/main
+          source .venv/bin/activate
+          pip install -r requirements.txt
+          sudo systemctl restart notes
+          sudo systemctl status notes --no-pager
+          EOF
